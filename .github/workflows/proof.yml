@@ -27,3 +27,4 @@ jobs:
           done
           echo "variant=${{ matrix.variant }} racy_runs=$fails/20 warnings=$(cat run*.log | grep -c 'WARNING: DATA RACE')"
           echo "variant=${{ matrix.variant }} racy_runs=$fails/20" >> $GITHUB_STEP_SUMMARY
+          cat run*.log | grep -A14 "WARNING: DATA RACE" | grep -E "^(Read|Write|Previous)|google_guest_agent/.*\.go:" | sed 's/ +0x.*//;s/by goroutine [0-9]*//;s#.*/guest-agent/guest-agent/##' | sort | uniq -c | sort -rn | head -40

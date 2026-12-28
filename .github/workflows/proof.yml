@@ -1,0 +1,27 @@
+name: proof
+on:
+  push:
+    branches: [events-proof]
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, fix]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: use base events.go
+        if: matrix.variant == 'base'
+        run: git checkout 8366e58cbe75469aebfde931c33e09faac35af95 -- google_guest_agent/events/events.go
+      - name: race x20
+        run: |
+          fails=0
+          for i in $(seq 20); do
+            go test -race -count=1 ./google_guest_agent/events/ > run$i.log 2>&1 || fails=$((fails+1))
+          done
+          echo "variant=${{ matrix.variant }} racy_runs=$fails/20 warnings=$(cat run*.log | grep -c 'WARNING: DATA RACE')"
+          echo "variant=${{ matrix.variant }} racy_runs=$fails/20" >> $GITHUB_STEP_SUMMARY
